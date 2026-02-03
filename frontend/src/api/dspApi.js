@@ -43,3 +43,25 @@ export const getGeneratedCode = async (polesZerosData) => {
     return null;
   }
 };
+
+/**
+ * Fetches filter coefficients (b, a) from the backend.
+ * @param {object} polesZerosData - The poles and zeros to send.
+ * @returns {Promise<object|null>} The coefficients data or null on error.
+ */
+export const getFilterCoefficients = async (polesZerosData) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/filter/coefficients`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(polesZerosData),
+    });
+    if (!response.ok) {
+      throw new Error(`API Error: ${response.status}`);
+    }
+    return await response.json();
+  } catch (error) {
+    console.error("Failed to fetch filter coefficients:", error);
+    return null;
+  }
+};

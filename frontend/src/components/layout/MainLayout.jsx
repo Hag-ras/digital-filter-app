@@ -1,13 +1,14 @@
 import React from "react";
-import { Layout } from "antd";
+import { Layout, Divider } from "antd";
 import { ZPlanePlot } from "../visualization/ZPlanePlot";
 import { FrequencyResponsePlot } from "../visualization/FrequencyResponsePlot";
 import { ControlPanel } from "../controls/ControlPanel";
+import { SimulationPlot } from "../visualization/SimulationPlot";
+import { SimulationControls } from "../controls/SimulationControls";
 
 const { Header, Content, Sider } = Layout;
 
 export const MainLayout = (props) => {
-  // Destructure all the new props passed down from App.jsx
   const {
     filterState,
     setFilterState,
@@ -18,6 +19,21 @@ export const MainLayout = (props) => {
     handleRedo,
     canUndo,
     canRedo,
+    inputSignal,
+    outputSignal,
+    onPrepareSimulation,
+    onRunSimulation,
+    onResetSimulation,
+    simulationStatus,
+    simulationProgress,
+    simulationSpeed,
+    setSimulationSpeed,
+    numSamples,
+    setNumSamples,
+    isDrawing,
+    onDrawStart,
+    onDraw,
+    onDrawEnd,
   } = props;
 
   return (
@@ -28,8 +44,10 @@ export const MainLayout = (props) => {
         </h1>
       </Header>
       <Layout hasSider>
-        <Sider width={300} className="bg-gray-800 p-4 border-r border-gray-700">
-          {/* Pass all the necessary props to the ControlPanel */}
+        <Sider
+          width={300}
+          className="bg-gray-800 p-4 border-r border-gray-700 flex flex-col overflow-y-auto"
+        >
           <ControlPanel
             filterState={filterState}
             setFilterState={setFilterState}
@@ -40,15 +58,42 @@ export const MainLayout = (props) => {
             canUndo={canUndo}
             canRedo={canRedo}
           />
-        </Sider>
-        <Content className="p-4 grid grid-cols-1 grid-rows-2 gap-4 bg-gray-900">
-          {/* Pass the relevant props to the ZPlanePlot */}
-          <ZPlanePlot
-            filterState={filterState}
-            setFilterState={setFilterState}
-            conjugate={conjugate}
+          <Divider className="border-cyan-700 my-6">
+            Simulation Controls
+          </Divider>
+          <SimulationControls
+            onPrepare={onPrepareSimulation}
+            onRun={onRunSimulation}
+            onReset={onResetSimulation}
+            status={simulationStatus}
+            speed={simulationSpeed}
+            setSpeed={setSimulationSpeed}
+            numSamples={numSamples}
+            setNumSamples={setNumSamples}
+            isDrawing={isDrawing}
+            onDrawStart={onDrawStart}
+            onDraw={onDraw}
+            onDrawEnd={onDrawEnd}
           />
-          <FrequencyResponsePlot data={frequencyData} />
+        </Sider>
+        <Content className="p-4 grid grid-cols-2 grid-rows-2 gap-4 bg-gray-900">
+          <div className="col-span-1 row-span-2">
+            <ZPlanePlot
+              filterState={filterState}
+              setFilterState={setFilterState}
+              conjugate={conjugate}
+            />
+          </div>
+          <div className="col-span-1 row-span-1">
+            <FrequencyResponsePlot data={frequencyData} />
+          </div>
+          <div className="col-span-1 row-span-1">
+            <SimulationPlot
+              inputSignal={inputSignal}
+              outputSignal={outputSignal}
+              progress={simulationProgress}
+            />
+          </div>
         </Content>
       </Layout>
     </Layout>
