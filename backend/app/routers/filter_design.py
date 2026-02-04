@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Body
 from app.models.filter_models import PolesZeros, FrequencyResponse
 from app.core.dsp_processor import calculate_frequency_response, generate_c_code
-from scipy import signal # Need to import signal for zpk2tf
+from scipy import signal 
 
 router = APIRouter(
     prefix="/api/v1/filter",
@@ -30,14 +30,9 @@ async def get_c_code(data: PolesZeros = Body(
         "poles": [{"real": 0.9, "imag": 0.0}]
     }
 )):
-    """
-    Receives pole-zero locations and returns generated C code for a
-    Direct Form II Transposed filter implementation.
-    """
     code = generate_c_code(data)
     return {"language": "c", "code": code}
 
-# --- NEW ENDPOINT ---
 @router.post("/coefficients", response_model=dict)
 async def get_coefficients(data: PolesZeros = Body(
     ...,
@@ -46,10 +41,6 @@ async def get_coefficients(data: PolesZeros = Body(
         "poles": [{"real": 0.9, "imag": 0.0}]
     }
 )):
-    """
-    Receives pole-zero locations and returns the filter coefficients (b, a).
-    These are the numerator and denominator of the transfer function.
-    """
     # Convert Pydantic models to NumPy complex numbers
     zeros = [complex(z.real, z.imag) for z in data.zeros]
     poles = [complex(p.real, p.imag) for p in data.poles]

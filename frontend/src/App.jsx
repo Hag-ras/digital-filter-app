@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { MainLayout } from "./components/layout/MainLayout";
 import { getFilterResponse } from "./api/dspApi";
 import { useSimulation } from "./hooks/useSimulation";
@@ -14,11 +14,14 @@ function App() {
   const [history, setHistory] = useState([initialState]);
   const [historyIndex, setHistoryIndex] = useState(0);
   const [frequencyData, setFrequencyData] = useState(null);
-  const [conjugate, setConjugate] = useState(true);
+  const [conjugate, setConjugate] = useState(false);
+  const [phaseCorrectionEnabled, setPhaseCorrectionEnabled] = useState(false);
+  const [selectedAPFs, setSelectedAPFs] = useState([]);
 
   const {
     inputSignal,
     outputSignal,
+    phaseCorrectedSignal, // Get new signal from hook
     simulationStatus,
     simulationProgress,
     simulationSpeed,
@@ -47,25 +50,35 @@ function App() {
   const handleUndo = () => canUndo && setHistoryIndex(historyIndex - 1);
   const handleRedo = () => canRedo && setHistoryIndex(historyIndex + 1);
 
+  const getCombinedFilterState = useCallback(() => {
+    const activeAPFs = selectedAPFs.filter((f) => f.enabled);
+    if (!phaseCorrectionEnabled || activeAPFs.length === 0) {
+      return currentFilterState;
+    }
+    const apfPoles = activeAPFs.flatMap((f) => f.poles);
+    const apfZeros = activeAPFs.flatMap((f) => f.zeros);
+    return {
+      poles: [...currentFilterState.poles, ...apfPoles],
+      zeros: [...currentFilterState.zeros, ...apfZeros],
+    };
+  }, [currentFilterState, phaseCorrectionEnabled, selectedAPFs]);
+
   useEffect(() => {
     handleResetSimulation();
+    const combinedState = getCombinedFilterState();
     const fetchResponse = async () => {
       if (
-        currentFilterState.poles.length === 0 &&
-        currentFilterState.zeros.length === 0
+        combinedState.poles.length === 0 &&
+        combinedState.zeros.length === 0
       ) {
         setFrequencyData(null);
         return;
       }
-      const data = {
-        poles: currentFilterState.poles,
-        zeros: currentFilterState.zeros,
-      };
-      const responseData = await getFilterResponse(data);
+      const responseData = await getFilterResponse(combinedState);
       setFrequencyData(responseData);
     };
     fetchResponse();
-  }, [currentFilterState, handleResetSimulation]);
+  }, [currentFilterState, getCombinedFilterState, handleResetSimulation]);
 
   return (
     <MainLayout
@@ -80,8 +93,11 @@ function App() {
       canRedo={canRedo}
       inputSignal={inputSignal}
       outputSignal={outputSignal}
+      phaseCorrectedSignal={phaseCorrectedSignal}
       onPrepareSimulation={handlePrepareSimulation}
-      onRunSimulation={() => runSimulation(currentFilterState)}
+      onRunSimulation={() =>
+        runSimulation(currentFilterState, getCombinedFilterState())
+      } // Pass both states
       onResetSimulation={handleResetSimulation}
       simulationStatus={simulationStatus}
       simulationProgress={simulationProgress}
@@ -91,8 +107,12 @@ function App() {
       setNumSamples={setNumSamples}
       isDrawing={isDrawing}
       onDrawStart={handleDrawStart}
-      onDraw={handleDraw} // THIS IS THE CORRECTED LINE
+      onDraw={handleDraw}
       onDrawEnd={handleDrawEnd}
+      phaseCorrectionEnabled={phaseCorrectionEnabled}
+      setPhaseCorrectionEnabled={setPhaseCorrectionEnabled}
+      selectedAPFs={selectedAPFs}
+      setSelectedAPFs={setSelectedAPFs}
     />
   );
 }

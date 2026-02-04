@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { Button, Space, Divider, Modal, message, Checkbox } from "antd";
+import { Button, Space, Divider, Modal, message, Checkbox, Select } from "antd";
 import {
   DeleteOutlined,
   SwapOutlined,
@@ -10,6 +10,113 @@ import {
   RedoOutlined,
 } from "@ant-design/icons";
 import { getGeneratedCode } from "../../api/dspApi";
+
+// THE FIX: The 10-filter library data is now moved DIRECTLY into this file.
+// This completely eliminates the import/export error for the main library.
+const filterLibrary = [
+  {
+    name: "Butterworth LPF (2nd Order)",
+    poles: [
+      { real: 0.577, imag: 0.421 },
+      { real: 0.577, imag: -0.421 },
+    ],
+    zeros: [
+      { real: -1.0, imag: 0.0 },
+      { real: -1.0, imag: 0.0 },
+    ],
+  },
+  {
+    name: "Butterworth HPF (2nd Order)",
+    poles: [
+      { real: 0.289, imag: 0.354 },
+      { real: 0.289, imag: -0.354 },
+    ],
+    zeros: [
+      { real: 1.0, imag: 0.0 },
+      { real: 1.0, imag: 0.0 },
+    ],
+  },
+  {
+    name: "Butterworth BPF (4th Order)",
+    poles: [
+      { real: 0.85, imag: 0.4 },
+      { real: 0.85, imag: -0.4 },
+      { real: 0.25, imag: 0.7 },
+      { real: 0.25, imag: -0.7 },
+    ],
+    zeros: [
+      { real: 1.0, imag: 0.0 },
+      { real: 1.0, imag: 0.0 },
+      { real: -1.0, imag: 0.0 },
+      { real: -1.0, imag: 0.0 },
+    ],
+  },
+  {
+    name: "Chebyshev LPF (2nd Order)",
+    poles: [
+      { real: 0.45, imag: 0.6 },
+      { real: 0.45, imag: -0.6 },
+    ],
+    zeros: [
+      { real: -1.0, imag: 0.0 },
+      { real: -1.0, imag: 0.0 },
+    ],
+  },
+  {
+    name: "Simple Notch Filter",
+    poles: [
+      { real: 0.85, imag: 0.5 },
+      { real: 0.85, imag: -0.5 },
+    ],
+    zeros: [
+      { real: 0.0, imag: 0.9 },
+      { real: 0.0, imag: -0.9 },
+    ],
+  },
+  {
+    name: "Peak Filter",
+    poles: [
+      { real: 0.8, imag: 0.5 },
+      { real: 0.8, imag: -0.5 },
+    ],
+    zeros: [
+      { real: 0.95, imag: 0.25 },
+      { real: 0.95, imag: -0.25 },
+    ],
+  },
+  {
+    name: "Simple High-Shelf",
+    poles: [{ real: 0.5, imag: 0.0 }],
+    zeros: [{ real: 0.8, imag: 0.0 }],
+  },
+  {
+    name: "Simple Low-Shelf",
+    poles: [{ real: 0.8, imag: 0.0 }],
+    zeros: [{ real: 0.5, imag: 0.0 }],
+  },
+  {
+    name: "Elliptic LPF (2nd Order)",
+    poles: [
+      { real: 0.1, imag: 0.5 },
+      { real: 0.1, imag: -0.5 },
+    ],
+    zeros: [
+      { real: -0.2, imag: 0.9 },
+      { real: -0.2, imag: -0.9 },
+    ],
+  },
+  {
+    name: "Bessel LPF (2nd Order)",
+    poles: [
+      { real: 0.4, imag: 0.3 },
+      { real: 0.4, imag: -0.3 },
+    ],
+    zeros: [
+      { real: -1.0, imag: 0.0 },
+      { real: -1.0, imag: 0.0 },
+    ],
+  },
+];
 
 export const ControlPanel = (props) => {
   const {
@@ -27,19 +134,28 @@ export const ControlPanel = (props) => {
   const [generatedCode, setGeneratedCode] = useState("");
   const fileInputRef = useRef(null);
 
-  // Destructure poles and zeros from the current filter state for easier access
   const { poles, zeros } = filterState;
 
-  // --- Handlers now use the new setFilterState function ---
   const handleClearAll = () => setFilterState({ poles: [], zeros: [] });
   const handleClearPoles = () => setFilterState({ ...filterState, poles: [] });
   const handleClearZeros = () => setFilterState({ ...filterState, zeros: [] });
   const handleSwap = () => setFilterState({ poles: zeros, zeros: poles });
 
-  const handleSave = () => {
-    if (poles.length === 0 && zeros.length === 0) {
-      return message.warning("There is nothing to save!");
+  // This handler now uses the filterLibrary constant defined inside this file
+  const handleLibraryChange = (value) => {
+    const selectedFilter = filterLibrary.find((f) => f.name === value);
+    if (selectedFilter) {
+      setFilterState({
+        poles: selectedFilter.poles,
+        zeros: selectedFilter.zeros,
+      });
+      message.success(`Loaded "${value}"`);
     }
+  };
+
+  const handleSave = () => {
+    if (poles.length === 0 && zeros.length === 0)
+      return message.warning("Nothing to save!");
     const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(filterState, null, 2))}`;
     const link = document.createElement("a");
     link.href = jsonString;
@@ -56,13 +172,11 @@ export const ControlPanel = (props) => {
       try {
         const data = JSON.parse(e.target.result);
         if (data && Array.isArray(data.poles) && Array.isArray(data.zeros)) {
-          setFilterState(data); // This now correctly adds the loaded state to history
+          setFilterState(data);
           message.success("Filter loaded successfully!");
-        } else {
-          throw new Error("Invalid file format.");
-        }
+        } else throw new Error("Invalid file format.");
       } catch (error) {
-        message.error("Failed to load or parse the file.");
+        message.error("Failed to load file.");
       }
     };
     reader.readAsText(file);
@@ -70,22 +184,29 @@ export const ControlPanel = (props) => {
   };
 
   const showCodeModal = async () => {
-    if (poles.length === 0 && zeros.length === 0) {
+    if (poles.length === 0 && zeros.length === 0)
       return message.warning("Please design a filter first!");
-    }
     const codeData = await getGeneratedCode(filterState);
     if (codeData) {
       setGeneratedCode(codeData.code);
       setIsModalVisible(true);
-    } else {
-      message.error("Failed to generate code.");
-    }
+    } else message.error("Failed to generate code.");
   };
 
   return (
     <>
       <Space direction="vertical" className="w-full">
-        {/* Undo/Redo Buttons */}
+        {/* This Select component now has access to the library data */}
+        <Select
+          placeholder="Load from Library..."
+          className="w-full"
+          onChange={handleLibraryChange}
+          options={filterLibrary.map((f) => ({ value: f.name, label: f.name }))}
+          value={null}
+        />
+
+        <Divider className="border-gray-600 my-2" />
+
         <Space className="w-full">
           <Button
             block
@@ -107,7 +228,6 @@ export const ControlPanel = (props) => {
 
         <Divider className="border-gray-600 my-2" />
 
-        {/* File Management */}
         <Space className="w-full">
           <Button block icon={<SaveOutlined />} onClick={handleSave}>
             Save
@@ -157,7 +277,6 @@ export const ControlPanel = (props) => {
         </Button>
       </Space>
 
-      {/* Hidden file input for the load functionality */}
       <input
         type="file"
         ref={fileInputRef}
@@ -166,7 +285,6 @@ export const ControlPanel = (props) => {
         className="hidden"
       />
 
-      {/* Code Generation Modal */}
       <Modal
         title="Generated C Code (Direct Form II Transposed)"
         open={isModalVisible}

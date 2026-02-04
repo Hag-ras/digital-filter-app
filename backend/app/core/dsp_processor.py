@@ -6,16 +6,6 @@ def calculate_frequency_response(
     data: PolesZeros, 
     num_points: int = 512
 ) -> FrequencyResponse:
-    """
-    Calculates the frequency response of a filter defined by its poles and zeros.
-
-    Args:
-        data: An object containing lists of pole and zero complex numbers.
-        num_points: The number of points to calculate for the frequency response.
-
-    Returns:
-        An object containing frequencies, magnitude (dB), and phase (radians).
-    """
     # Convert the Pydantic models to NumPy complex arrays
     zeros = [complex(z.real, z.imag) for z in data.zeros]
     poles = [complex(p.real, p.imag) for p in data.poles]

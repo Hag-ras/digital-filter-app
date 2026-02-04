@@ -17,14 +17,12 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],  # Allows all methods
-    allow_headers=["*"],  # Allows all headers
+    allow_methods=["*"],  
+    allow_headers=["*"],  
 )
 
-# Include the API endpoints defined in the router
 app.include_router(filter_design.router)
 
 @app.get("/", tags=["Root"])
 async def read_root():
-    """A simple endpoint to confirm the API is running."""
     return {"message": "Welcome to the Digital Filter Design API!"}

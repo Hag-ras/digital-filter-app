@@ -1,7 +1,6 @@
 import React from "react";
 import Plot from "react-plotly.js";
 
-// The key is this line: "export const" makes it a named export.
 export const FrequencyResponsePlot = ({ data }) => {
   if (!data) {
     return (
@@ -20,7 +19,7 @@ export const FrequencyResponsePlot = ({ data }) => {
           type: "scatter",
           mode: "lines",
           name: "Magnitude",
-          line: { color: "#2dd4bf" }, // Tailwind's teal-400
+          line: { color: "#2dd4bf" },
           yaxis: "y1",
         },
         {
@@ -29,19 +28,19 @@ export const FrequencyResponsePlot = ({ data }) => {
           type: "scatter",
           mode: "lines",
           name: "Phase",
-          line: { color: "#f87171" }, // Tailwind's red-400
+          line: { color: "#f87171" },
           yaxis: "y2",
         },
       ]}
       layout={{
         autosize: true,
         margin: { l: 50, r: 50, b: 40, t: 40, pad: 4 },
-        plot_bgcolor: "#1f2937", // gray-800
-        paper_bgcolor: "#1f2937", // gray-800
-        font: { color: "#d1d5db" }, // gray-300
+        plot_bgcolor: "#1f2937",
+        paper_bgcolor: "#1f2937",
+        font: { color: "#d1d5db" },
         xaxis: {
           title: "Normalized Frequency (x π rad/sample)",
-          gridcolor: "#374151", // gray-700
+          gridcolor: "#374151",
         },
         yaxis: {
           title: "Magnitude (dB)",

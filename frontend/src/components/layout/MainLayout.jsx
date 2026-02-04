@@ -5,6 +5,7 @@ import { FrequencyResponsePlot } from "../visualization/FrequencyResponsePlot";
 import { ControlPanel } from "../controls/ControlPanel";
 import { SimulationPlot } from "../visualization/SimulationPlot";
 import { SimulationControls } from "../controls/SimulationControls";
+import { PhaseCorrectionControls } from "../controls/PhaseCorrectionControls";
 
 const { Header, Content, Sider } = Layout;
 
@@ -21,6 +22,7 @@ export const MainLayout = (props) => {
     canRedo,
     inputSignal,
     outputSignal,
+    phaseCorrectedSignal, // Ensure phaseCorrectedSignal is destructured here
     onPrepareSimulation,
     onRunSimulation,
     onResetSimulation,
@@ -29,11 +31,15 @@ export const MainLayout = (props) => {
     simulationSpeed,
     setSimulationSpeed,
     numSamples,
-    setNumSamples,
+    setNumSamples, // Include numSamples and setNumSamples
     isDrawing,
     onDrawStart,
     onDraw,
     onDrawEnd,
+    phaseCorrectionEnabled,
+    setPhaseCorrectionEnabled,
+    selectedAPFs,
+    setSelectedAPFs,
   } = props;
 
   return (
@@ -58,6 +64,13 @@ export const MainLayout = (props) => {
             canUndo={canUndo}
             canRedo={canRedo}
           />
+          <Divider className="border-cyan-700 my-6">Phase Correction</Divider>
+          <PhaseCorrectionControls
+            enabled={phaseCorrectionEnabled}
+            setEnabled={setPhaseCorrectionEnabled}
+            selectedFilters={selectedAPFs}
+            setSelectedFilters={setSelectedAPFs}
+          />
           <Divider className="border-cyan-700 my-6">
             Simulation Controls
           </Divider>
@@ -68,8 +81,8 @@ export const MainLayout = (props) => {
             status={simulationStatus}
             speed={simulationSpeed}
             setSpeed={setSimulationSpeed}
-            numSamples={numSamples}
-            setNumSamples={setNumSamples}
+            numSamples={numSamples} // Pass numSamples
+            setNumSamples={setNumSamples} // Pass setNumSamples
             isDrawing={isDrawing}
             onDrawStart={onDrawStart}
             onDraw={onDraw}
@@ -91,6 +104,7 @@ export const MainLayout = (props) => {
             <SimulationPlot
               inputSignal={inputSignal}
               outputSignal={outputSignal}
+              phaseCorrectedSignal={phaseCorrectedSignal} // Pass it to the plot
               progress={simulationProgress}
             />
           </div>

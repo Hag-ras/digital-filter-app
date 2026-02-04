@@ -6,6 +6,7 @@ import { applyFilter } from "../utils/simulationEngine";
 export function useSimulation() {
   const [inputSignal, setInputSignal] = useState([]);
   const [outputSignal, setOutputSignal] = useState([]);
+  const [phaseCorrectedSignal, setPhaseCorrectedSignal] = useState([]);
   const [simulationStatus, setSimulationStatus] = useState("idle");
   const [simulationProgress, setSimulationProgress] = useState(0);
   const [simulationSpeed, setSimulationSpeed] = useState(5);
@@ -20,6 +21,7 @@ export function useSimulation() {
     setSimulationStatus("idle");
     setSimulationProgress(0);
     setOutputSignal([]);
+    setPhaseCorrectedSignal([]); // Reset the new signal
   }, []);
 
   const handlePrepareSimulation = useCallback(() => {
@@ -36,25 +38,42 @@ export function useSimulation() {
     );
   }, [handleResetSimulation, numSamples]);
 
+  // The main run function now takes both the main filter and the combined filter state
   const runSimulation = useCallback(
-    async (currentFilterState) => {
+    async (mainFilterState, combinedFilterState) => {
       if (inputSignal.length === 0)
-        return message.warning("Please prepare or draw a signal first.");
+        return message.warning("Please prepare a signal first.");
       if (
-        currentFilterState.poles.length === 0 &&
-        currentFilterState.zeros.length === 0
+        mainFilterState.poles.length === 0 &&
+        mainFilterState.zeros.length === 0
       )
         return message.warning("Please design a filter first.");
 
       setSimulationStatus("running");
-      const coeffs = await getFilterCoefficients(currentFilterState);
-      if (!coeffs) {
+
+      // --- Get Coefficients for BOTH filters ---
+      const mainCoeffs = await getFilterCoefficients(mainFilterState);
+      const combinedCoeffs = await getFilterCoefficients(combinedFilterState);
+
+      if (!mainCoeffs || !combinedCoeffs) {
         setSimulationStatus("idle");
         return message.error("Could not get filter coefficients.");
       }
 
-      const filteredSignal = applyFilter(inputSignal, coeffs.b, coeffs.a);
-      setOutputSignal(Array.from(filteredSignal));
+      // --- Calculate BOTH output signals ---
+      const regularFilteredSignal = applyFilter(
+        inputSignal,
+        mainCoeffs.b,
+        mainCoeffs.a,
+      );
+      const phaseCorrectedFilteredSignal = applyFilter(
+        inputSignal,
+        combinedCoeffs.b,
+        combinedCoeffs.a,
+      );
+
+      setOutputSignal(Array.from(regularFilteredSignal));
+      setPhaseCorrectedSignal(Array.from(phaseCorrectedFilteredSignal));
 
       let startTime = null;
       const animate = (timestamp) => {
@@ -104,6 +123,7 @@ export function useSimulation() {
   return {
     inputSignal,
     outputSignal,
+    phaseCorrectedSignal, // Return new signal
     simulationStatus,
     simulationProgress,
     simulationSpeed,
